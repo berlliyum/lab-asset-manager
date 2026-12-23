@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: lab_asset_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: labpassword123
+      POSTGRES_DB: lab_asset_management
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  web:
+    build: .
+    container_name: lab_asset_api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:labpassword123@db:5432/lab_asset_management
+      SECRET_KEY: your_production_jwt_secret_key_here
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

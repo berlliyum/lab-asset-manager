@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Asset Manager - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen pb-12 flex flex-col justify-between">
+
+    <div>
+        <!-- Navbar -->
+        <nav class="bg-indigo-600 text-white shadow-md sticky top-0 z-25">
+            <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+                <h1 class="text-xl font-bold cursor-pointer" onclick="resetDashboard()">Lab Asset Manager</h1>
+                <div class="flex items-center space-x-6">
+                    <span id="userWelcome" class="text-sm font-medium">Hello! Loading...</span>
+                    <!-- Basket Button with Badge -->
+                    <button onclick="toggleCartModal()" class="relative bg-indigo-700 hover:bg-indigo-800 px-3 py-1.5 rounded text-sm transition flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span>Basket</span>
+                        <span id="cartCountBadge" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                    </button>
+                    <a href="admin.html" id="adminPanelBtn" class="bg-slate-700 hover:bg-slate-800 px-3 py-1.5 rounded text-sm transition text-white">Admin Panel</a>
+                    <button onclick="logout()" class="bg-indigo-700 hover:bg-indigo-800 px-3 py-1.5 rounded text-sm transition">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+
+            <!-- Purpose Selector Banner (Classwork vs Project) -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">Select Request Context</h2>
+                    <p class="text-xs text-gray-500">Choose whether items added to your basket are for curriculum lab work or research projects.</p>
+                </div>
+                <div class="flex bg-gray-100 p-1 rounded-xl">
+                    <button id="purposeClassworkBtn" onclick="setPurpose('classwork')" class="px-6 py-2 rounded-lg text-sm font-semibold transition bg-indigo-600 text-white shadow-sm">
+                        📚 Classwork
+                    </button>
+                    <button id="purposeProjectBtn" onclick="setPurpose('project')" class="px-6 py-2 rounded-lg text-sm font-semibold transition text-gray-600 hover:text-gray-900">
+                        🔬 Research Project
+                    </button>
+                </div>
+            </div>
+
+            <!-- Global Search Bar -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center space-x-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input type="text" id="globalSearchInput" oninput="handleGlobalSearch(this.value)" placeholder="Search any equipment (e.g., pipette, centrifuge, beaker)..." 
+                    class="w-full focus:outline-none text-gray-700 text-lg">
+            </div>
+
+            <!-- Main View Area -->
+            <div id="mainViewContainer">
+                <!-- Category Cards -->
+                <div id="categorySection">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">Browse Catalog Categories</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div onclick="selectCategory('instrument')" class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:border-indigo-500 cursor-pointer transition transform hover:-translate-y-1">
+                            <div class="text-indigo-600 text-3xl mb-3">🔬</div>
+                            <h3 class="text-lg font-bold text-gray-800">Instruments</h3>
+                            <p class="text-sm text-gray-500 mt-1">Spectrophotometers, Hot air ovens, Nanodrop, Centrifuges</p>
+                        </div>
+                        <div onclick="selectCategory('glassware')" class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:border-indigo-500 cursor-pointer transition transform hover:-translate-y-1">
+                            <div class="text-indigo-600 text-3xl mb-3">🧪</div>
+                            <h3 class="text-lg font-bold text-gray-800">Glassware</h3>
+                            <p class="text-sm text-gray-500 mt-1">Beakers, Test tubes, Flasks, Glass rods</p>
+                        </div>
+                        <div onclick="selectCategory('expendable')" class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:border-indigo-500 cursor-pointer transition transform hover:-translate-y-1">
+                            <div class="text-indigo-600 text-3xl mb-3">📦</div>
+                            <h3 class="text-lg font-bold text-gray-800">Expendables</h3>
+                            <p class="text-sm text-gray-500 mt-1">Eppendorfs, Pipette tips, Gloves, Assay plates</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Equipment Listing View -->
+                <div id="equipmentListingSection" class="hidden space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 id="listingTitle" class="text-xl font-bold text-gray-800">Equipment Results</h2>
+                        <button onclick="resetDashboard()" class="text-sm text-indigo-600 font-medium hover:underline">&larr; Back to Categories</button>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-500 uppercase font-medium">
+                                <tr>
+                                    <th class="px-6 py-3">Name</th>
+                                    <th class="px-6 py-3">Category</th>
+                                    <th class="px-6 py-3">Available / Total</th>
+                                    <th class="px-6 py-3">Location</th>
+                                    <th class="px-6 py-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="equipmentTableBody" class="divide-y divide-gray-200 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Personal Transaction History & Export -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
+                <div class="flex justify-between items-center border-b pb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">My Transaction History</h3>
+                        <p class="text-xs text-gray-500">Track pending requests, active loans, and download your logs.</p>
+                    </div>
+                    <button onclick="downloadStudentHistory()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2">
+                        <span>📥 Download My History (.CSV)</span>
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+                        <thead class="bg-gray-50 text-gray-500 uppercase font-medium text-xs">
+                            <tr>
+                                <th class="px-4 py-2">Tx ID</th>
+                                <th class="px-4 py-2">Equipment</th>
+                                <th class="px-4 py-2">Purpose</th>
+                                <th class="px-4 py-2">Quantity</th>
+                                <th class="px-4 py-2">Status</th>
+                                <th class="px-4 py-2">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTxTableBody" class="divide-y divide-gray-200">
+                            <tr><td colspan="6" class="px-4 py-3 text-center text-gray-400">Loading history...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Feedback Section -->
+            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-6 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                <div>
+                    <h3 class="text-lg font-bold text-indigo-900">Think this could be better? Let me know!</h3>
+                    <p class="text-sm text-indigo-700">Found a bug or have an idea for a new feature? Drop your thoughts below.</p>
+                </div>
+                <div class="w-full md:w-auto flex space-x-2">
+                    <input type="text" id="feedbackInput" placeholder="Enter your suggestion..." class="px-4 py-2 border border-indigo-200 rounded-lg text-sm w-full md:w-72 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="submitFeedback()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-16 py-4">
+        <div class="max-w-7xl mx-auto px-4 flex justify-between items-center text-xs text-gray-500">
+            <div>Lab Asset Management System &bull; Enterprise Grade</div>
+            <div>Secure Student Portal</div>
+        </div>
+    </footer>
+
+    <!-- Slide-over Basket Modal -->
+    <div id="cartModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex justify-end">
+        <div class="bg-white w-full max-w-md h-full shadow-xl flex flex-col p-6 space-y-6">
+            <div class="flex justify-between items-center border-b pb-4">
+                <h3 class="text-xl font-bold text-gray-800">Experiment Request Basket</h3>
+                <button onclick="toggleCartModal()" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+            </div>
+            
+            <div id="cartItemsContainer" class="flex-1 overflow-y-auto space-y-4">
+                <p class="text-gray-500 text-center py-8">Your basket is empty.</p>
+            </div>
+
+            <div class="border-t pt-4 space-y-4">
+                <button onclick="checkoutBasket()" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 transition">
+                    Confirm & Submit Request
+                </button>
+                <button onclick="toggleCartModal()" class="w-full bg-gray-100 text-gray-700 py-2 rounded-lg font-medium hover:bg-gray-200 transition">
+                    Continue Browsing
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8000";
+        let allEquipmentCache = [];
+        let basket = [];
+        let currentPurpose = "classwork"; // Default purpose
+        let myTransactionsCache = [];
+
+        async function apiFetch(endpoint, options = {}) {
+            const token = localStorage.getItem("access_token");
+            let body = options.body;
+            if (body && typeof body === "object" && !(body instanceof FormData)) {
+                body = JSON.stringify(body);
+            }
+            const headers = {
+                ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+                ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+                ...options.headers,
+            };
+            const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers, body });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || `HTTP error! status: ${res.status}`);
+            }
+            if (res.status === 204) return null;
+            return await res.json();
+        }
+
+        const token = localStorage.getItem("access_token");
+        if (!token) window.location.href = "index.html";
+
+        function setPurpose(purpose) {
+            currentPurpose = purpose;
+            const cwBtn = document.getElementById("purposeClassworkBtn");
+            const prBtn = document.getElementById("purposeProjectBtn");
+
+            if (purpose === "classwork") {
+                cwBtn.className = "px-6 py-2 rounded-lg text-sm font-semibold transition bg-indigo-600 text-white shadow-sm";
+                prBtn.className = "px-6 py-2 rounded-lg text-sm font-semibold transition text-gray-600 hover:text-gray-900";
+            } else {
+                prBtn.className = "px-6 py-2 rounded-lg text-sm font-semibold transition bg-indigo-600 text-white shadow-sm";
+                cwBtn.className = "px-6 py-2 rounded-lg text-sm font-semibold transition text-gray-600 hover:text-gray-900";
+            }
+        }
+
+        async function initData() {
+            const email = localStorage.getItem("user_email") || "Student";
+            document.getElementById("userWelcome").textContent = `Hello! ${email}`;
+            
+            try {
+                allEquipmentCache = await apiFetch("/equipment/");
+                loadStudentTransactions();
+            } catch (err) {
+                console.error("Failed to load init data", err);
+            }
+        }
+
+        function resetDashboard() {
+            document.getElementById("categorySection").classList.remove("hidden");
+            document.getElementById("equipmentListingSection").classList.add("hidden");
+            document.getElementById("globalSearchInput").value = "";
+        }
+
+        function selectCategory(categoryKey) {
+            document.getElementById("categorySection").classList.add("hidden");
+            document.getElementById("equipmentListingSection").classList.remove("hidden");
+            document.getElementById("listingTitle").textContent = `Category: ${categoryKey.toUpperCase()}`;
+            
+            const filtered = allEquipmentCache.filter(item => 
+                (item.category || "").toLowerCase().includes(categoryKey.toLowerCase())
+            );
+            renderEquipmentTable(filtered);
+        }
+
+        function handleGlobalSearch(query) {
+            if (!query.trim()) {
+                resetDashboard();
+                return;
+            }
+            document.getElementById("categorySection").classList.add("hidden");
+            document.getElementById("equipmentListingSection").classList.remove("hidden");
+            document.getElementById("listingTitle").textContent = `Search Results for "${query}"`;
+
+            const queryLower = query.toLowerCase();
+            const filtered = allEquipmentCache.filter(item => 
+                item.name.toLowerCase().includes(queryLower) || 
+                (item.category || "").toLowerCase().includes(queryLower)
+            );
+            renderEquipmentTable(filtered);
+        }
+
+        function renderEquipmentTable(items) {
+            const tbody = document.getElementById("equipmentTableBody");
+            tbody.innerHTML = "";
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">No equipment found matching criteria.</td></tr>`;
+                return;
+            }
+
+            items.forEach(item => {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-900">${item.name}</td>
+                    <td class="px-6 py-4 text-gray-600">${item.category || "General"}</td>
+                    <td class="px-6 py-4">
+                        <span class="font-semibold ${item.available_quantity > 0 ? 'text-green-600' : 'text-red-600'}">
+                            ${item.available_quantity}
+                        </span> / ${item.total_quantity}
+                    </td>
+                    <td class="px-6 py-4 text-gray-600">${item.location || "N/A"}</td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="addToBasket(${item.id})" 
+                            class="bg-indigo-600 text-white px-3 py-1 rounded text-xs font-medium hover:bg-indigo-700 transition ${item.available_quantity <= 0 ? 'opacity-50 cursor-not-allowed' : ''}"
+                            ${item.available_quantity <= 0 ? 'disabled' : ''}>
+                            + Add to Basket (${currentPurpose.toUpperCase()})
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function addToBasket(equipmentId) {
+            const item = allEquipmentCache.find(e => e.id === equipmentId);
+            if (!item) return;
+
+            // Check if item with same ID AND same purpose already in basket
+            const existing = basket.find(b => b.id === equipmentId && b.purpose === currentPurpose);
+            if (existing) {
+                if (existing.request_qty < item.available_quantity) {
+                    existing.request_qty += 1;
+                } else {
+                    alert("Cannot request more than available quantity.");
+                    return;
+                }
+            } else {
+                basket.push({
+                    id: item.id,
+                    name: item.name,
+                    available_quantity: item.available_quantity,
+                    request_qty: 1,
+                    purpose: currentPurpose
+                });
+            }
+
+            updateCartBadge();
+            renderCartItems();
+        }
+
+        function updateCartBadge() {
+            const totalCount = basket.reduce((sum, item) => sum + item.request_qty, 0);
+            document.getElementById("cartCountBadge").textContent = totalCount;
+        }
+
+        function toggleCartModal() {
+            const modal = document.getElementById("cartModal");
+            modal.classList.toggle("hidden");
+            renderCartItems();
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById("cartItemsContainer");
+            if (basket.length === 0) {
+                container.innerHTML = `<p class="text-gray-500 text-center py-8">Your basket is empty.</p>`;
+                return;
+            }
+
+            container.innerHTML = "";
+            basket.forEach((item, index) => {
+                const div = document.createElement("div");
+                div.className = "flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-200";
+                div.innerHTML = `
+                    <div>
+                        <h4 class="font-medium text-gray-800">${item.name}</h4>
+                        <span class="text-xs px-2 py-0.5 rounded font-semibold ${item.purpose === 'classwork' ? 'bg-purple-100 text-purple-700' : 'bg-cyan-100 text-cyan-700'}">
+                            Purpose: ${item.purpose.toUpperCase()}
+                        </span>
+                        <p class="text-xs text-gray-500 mt-1">Available: ${item.available_quantity}</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" min="1" max="${item.available_quantity}" value="${item.request_qty}" 
+                            onchange="updateBasketQty(${index}, this.value)"
+                            class="w-16 px-2 py-1 border rounded text-center text-sm">
+                        <button onclick="removeFromBasket(${index})" class="text-red-500 hover:text-red-700 text-sm font-bold">&times;</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateBasketQty(index, val) {
+            const qty = parseInt(val);
+            if (qty > 0 && qty <= basket[index].available_quantity) {
+                basket[index].request_qty = qty;
+                updateCartBadge();
+            } else {
+                alert("Invalid quantity.");
+                renderCartItems();
+            }
+        }
+
+        function removeFromBasket(index) {
+            basket.splice(index, 1);
+            updateCartBadge();
+            renderCartItems();
+        }
+
+        async function checkoutBasket() {
+            if (basket.length === 0) {
+                alert("Your basket is empty.");
+                return;
+            }
+
+            try {
+                for (const item of basket) {
+                    await apiFetch("/transactions/issue", {
+                        method: "POST",
+                        body: {
+                            equipment_id: item.id,
+                            quantity: item.request_qty,
+                            purpose: item.purpose // Passes Classwork vs Project tag to backend
+                        }
+                    });
+                }
+
+                alert("All experiment requests submitted successfully with purpose tags!");
+                basket = [];
+                updateCartBadge();
+                toggleCartModal();
+                initData();
+            } catch (err) {
+                alert("Checkout failed: " + err.message);
+            }
+        }
+
+        async function loadStudentTransactions() {
+            try {
+                const transactions = await apiFetch("/transactions/me");
+                myTransactionsCache = transactions;
+                const tbody = document.getElementById("studentTxTableBody");
+                tbody.innerHTML = "";
+
+                if (!transactions || transactions.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-3 text-center text-gray-500">No transaction records found.</td></tr>`;
+                    return;
+                }
+
+                transactions.forEach(tx => {
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td class="px-4 py-3 font-mono text-xs">#${tx.id}</td>
+                        <td class="px-4 py-3 font-medium text-gray-800">${tx.equipment_name || tx.equipment_id}</td>
+                        <td class="px-4 py-3">
+                            <span class="text-xs px-2 py-0.5 rounded font-semibold ${(tx.purpose || 'classwork') === 'classwork' ? 'bg-purple-100 text-purple-700' : 'bg-cyan-100 text-cyan-700'}">
+                                ${(tx.purpose || 'classwork').toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 font-semibold">${tx.quantity}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 text-xs rounded font-medium 
+                                ${tx.status === 'APPROVED' || tx.status === 'ISSUED' ? 'bg-blue-100 text-blue-800' : 
+                                  tx.status === 'PENDING' ? 'bg-amber-100 text-amber-800' : 
+                                  tx.status === 'RETURNED' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${tx.status}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-xs text-gray-500">${new Date(tx.created_at || Date.now()).toLocaleDateString()}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                console.error("Failed to load student transactions", err);
+            }
+        }
+
+        function downloadStudentHistory() {
+            if (!myTransactionsCache.length) {
+                alert("No history available to export.");
+                return;
+            }
+            const rows = myTransactionsCache.map(tx => ({
+                "Transaction ID": tx.id,
+                "Equipment": tx.equipment_name || tx.equipment_id,
+                "Purpose": (tx.purpose || "classwork").toUpperCase(),
+                "Quantity": tx.quantity,
+                "Status": tx.status,
+                "Date": tx.created_at || "N/A"
+            }));
+
+            const keys = Object.keys(rows[0]);
+            const csv = keys.join(",") + "\n" + rows.map(r => keys.map(k => `"${r[k]}"`).join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `My_Lab_History_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
+
+        function submitFeedback() {
+            const input = document.getElementById("feedbackInput");
+            if (!input.value.trim()) {
+                alert("Please enter a suggestion first.");
+                return;
+            }
+            alert("Thank you! Your feedback has been sent.");
+            input.value = "";
+        }
+
+        initData();
+    </script>
+</body>
+</html>

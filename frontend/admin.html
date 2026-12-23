@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Asset Manager - Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen pb-12 flex flex-col justify-between">
+
+    <div>
+        <!-- Navbar -->
+        <nav class="bg-slate-800 text-white shadow-md">
+            <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <h1 class="text-xl font-bold">Lab Asset Manager</h1>
+                    <span class="bg-amber-500 text-slate-900 text-xs font-bold px-2 py-0.5 rounded">ADMIN PANEL</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="dashboard.html" class="text-sm text-gray-300 hover:text-white transition">&larr; Back to Student Catalog</a>
+                    <button onclick="logout()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-sm transition">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+
+           <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+    <div>
+        <h2 class="text-lg font-bold text-gray-800">Semester Audit & Export Center</h2>
+        <p class="text-xs text-gray-500">Download complete logs sorted categorically by purpose, material type, and loan status.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <button onclick="downloadAdminReport('all')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-xs font-medium transition">
+            📊 Master Audit (.CSV)
+        </button>
+        <button onclick="downloadAdminReport('classwork')" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg text-xs font-medium transition">
+            📚 Classwork Only
+        </button>
+        <button onclick="downloadAdminReport('project')" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-2 rounded-lg text-xs font-medium transition">
+            🔬 Projects Only
+        </button>
+        <button onclick="downloadAdminReport('active')" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg text-xs font-medium transition">
+            ⚠️ Active Loans
+        </button>
+    </div>
+</div>
+
+            <!-- Pending Approval Queue -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-800">Pending Approval Queue</h2>
+                        <p class="text-xs text-gray-500">Requests waiting for lab manager authorization</p>
+                    </div>
+                    <button onclick="loadAdminData()" class="text-xs text-indigo-600 font-medium hover:underline">Refresh Queue</button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+                        <thead class="bg-gray-50 text-gray-500 uppercase font-medium text-xs">
+                            <tr>
+                                <th class="px-6 py-3">Tx ID</th>
+                                <th class="px-6 py-3">Student ID</th>
+                                <th class="px-6 py-3">Equipment</th>
+                                <th class="px-6 py-3">Purpose</th>
+                                <th class="px-6 py-3">Qty</th>
+                                <th class="px-6 py-3">Status</th>
+                                <th class="px-6 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendingTableBody" class="divide-y divide-gray-200 bg-white">
+                            <tr>
+                                <td colspan="7" class="px-6 py-4 text-center text-gray-500">Loading pending requests...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Active Loans / Return Management -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                    <h2 class="text-lg font-bold text-gray-800">Active Issued Loans</h2>
+                    <p class="text-xs text-gray-500">Items currently checked out by students</p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+                        <thead class="bg-gray-50 text-gray-500 uppercase font-medium text-xs">
+                            <tr>
+                                <th class="px-6 py-3">Tx ID</th>
+                                <th class="px-6 py-3">Student ID</th>
+                                <th class="px-6 py-3">Equipment</th>
+                                <th class="px-6 py-3">Purpose</th>
+                                <th class="px-6 py-3">Qty</th>
+                                <th class="px-6 py-3">Status</th>
+                                <th class="px-6 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activeLoansTableBody" class="divide-y divide-gray-200 bg-white">
+                            <tr>
+                                <td colspan="7" class="px-6 py-4 text-center text-gray-500">Loading active loans...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-16 py-4">
+        <div class="max-w-7xl mx-auto px-4 flex justify-between items-center text-xs text-gray-500">
+            <div>Lab Asset Management System &bull; Enterprise Grade</div>
+            <div>Admin Management Portal</div>
+        </div>
+    </footer>
+
+    <!-- Include Chart.js in <head> of admin.html -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Add inside main container of admin.html above tables -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
+    <!-- Purpose Usage Pie Chart -->
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-sm font-bold text-gray-700 mb-4">Allocation Ratio (Classwork vs. Project)</h3>
+        <div class="h-64 relative">
+            <canvas id="purposeChart"></canvas>
+        </div>
+    </div>
+    
+    <!-- Top Borrowed Equipment Bar Chart -->
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-sm font-bold text-gray-700 mb-4">Most Requested Inventory Items</h3>
+        <div class="h-64 relative">
+            <canvas id="equipmentChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Low Stock Warning Banner in admin.html -->
+<div id="lowStockBanner" class="hidden bg-amber-50 border-l-4 border-amber-500 p-4 mb-6 rounded-r-xl shadow-sm">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <span class="text-2xl">⚠️</span>
+            <div>
+                <h3 class="text-sm font-bold text-amber-800">Restock Warning: Low Inventory Threshold Triggered</h3>
+                <p id="lowStockDetails" class="text-xs text-amber-700 mt-0.5">The following items are below minimum lab threshold:</p>
+            </div>
+        </div>
+        <button onclick="downloadAdminReport('low_stock')" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-1.5 rounded font-medium transition">
+            Export Restock Sheet
+        </button>
+    </div>
+</div>
+
+<script>
+    async function checkLowStockAlerts() {
+        try {
+            const equipmentList = await apiFetch("/equipment/");
+            // Filter items where available quantity is less than or equal to minimum threshold
+            const lowStockItems = equipmentList.filter(item => item.quantity_available <= (item.min_threshold || 5));
+            
+            const banner = document.getElementById("lowStockBanner");
+            const details = document.getElementById("lowStockDetails");
+
+            if (lowStockItems.length > 0) {
+                banner.classList.remove("hidden");
+                const itemNames = lowStockItems.map(i => `${i.name} (${i.quantity_available} left)`).join(", ");
+                details.innerHTML = `<strong>Items needing restock:</strong> ${itemNames}`;
+            } else {
+                banner.classList.add("hidden");
+            }
+        } catch (err) {
+            console.error("Failed to load inventory alerts:", err);
+        }
+    }
+
+    // Call checkLowStockAlerts() on admin panel initialization
+    checkLowStockAlerts();
+</script>
+
+<script>
+    let purposeChartInstance = null;
+    let equipmentChartInstance = null;
+
+    function renderAdminCharts(transactions) {
+        // 1. Calculate Classwork vs Project distribution
+        let classworkCount = 0;
+        let projectCount = 0;
+        const equipmentCounts = {};
+
+        transactions.forEach(tx => {
+            const purpose = (tx.purpose || 'classwork').toLowerCase();
+            if (purpose === 'project') projectCount++;
+            else classworkCount++;
+
+            const eqName = tx.equipment_name || tx.equipment_id || "Unknown";
+            equipmentCounts[eqName] = (equipmentCounts[eqName] || 0) + (tx.quantity || 1);
+        });
+
+        // Destroy previous instances if re-rendering
+        if (purposeChartInstance) purposeChartInstance.destroy();
+        if (equipmentChartInstance) equipmentChartInstance.destroy();
+
+        // Render Allocation Pie Chart
+        const ctx1 = document.getElementById('purposeChart').getContext('2d');
+        purposeChartInstance = new Chart(ctx1, {
+            type: 'doughnut',
+            data: {
+                labels: ['Classwork', 'Research Projects'],
+                datasets: [{
+                    data: [classworkCount, projectCount],
+                    backgroundColor: ['#9333ea', '#06b6d4']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        // Render Equipment Bar Chart
+        const sortedEquipment = Object.entries(equipmentCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const ctx2 = document.getElementById('equipmentChart').getContext('2d');
+        equipmentChartInstance = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: sortedEquipment.map(item => item[0]),
+                datasets: [{
+                    label: 'Units Checked Out',
+                    data: sortedEquipment.map(item => item[1]),
+                    backgroundColor: '#4f46e5'
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    // Call renderAdminCharts(transactions) inside your existing loadAdminData() function!
+</script>
+
+    <script>
+        const API_URL = "http://localhost:8000";
+        let allAdminTransactionsCache = [];
+
+        async function apiFetch(endpoint, options = {}) {
+            const token = localStorage.getItem("access_token");
+            let body = options.body;
+            if (body && typeof body === "object" && !(body instanceof FormData)) {
+                body = JSON.stringify(body);
+            }
+            const headers = {
+                ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+                ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+                ...options.headers,
+            };
+            const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers, body });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || `HTTP error! status: ${res.status}`);
+            }
+            if (res.status === 204) return null;
+            return await res.json();
+        }
+
+        const token = localStorage.getItem("access_token");
+        if (!token) window.location.href = "index.html";
+
+        function logout() {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user_email");
+            window.location.href = "index.html";
+        }
+
+        async function loadAdminData() {
+            try {
+                const transactions = await apiFetch("/transactions/");
+                allAdminTransactionsCache = transactions;
+                
+                const pendingBody = document.getElementById("pendingTableBody");
+                const activeBody = document.getElementById("activeLoansTableBody");
+
+                const pendingList = transactions.filter(t => t.status === "PENDING" || t.status === "REQUESTED");
+                const activeList = transactions.filter(t => t.status === "APPROVED" || t.status === "ISSUED");
+
+                // Render Pending Table
+                pendingBody.innerHTML = "";
+                if (pendingList.length === 0) {
+                    pendingBody.innerHTML = `<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500">No requests awaiting approval.</td></tr>`;
+                } else {
+                    pendingList.forEach(tx => {
+                        const purposeBadge = (tx.purpose || 'classwork') === 'classwork' 
+                            ? '<span class="text-xs px-2 py-0.5 rounded font-semibold bg-purple-100 text-purple-700">CLASSWORK</span>'
+                            : '<span class="text-xs px-2 py-0.5 rounded font-semibold bg-cyan-100 text-cyan-700">PROJECT</span>';
+
+                        const row = document.createElement("tr");
+                        row.innerHTML = `
+                            <td class="px-6 py-4 font-mono text-xs text-gray-500">#${tx.id}</td>
+                            <td class="px-6 py-4 font-medium text-gray-800">${tx.user_id}</td>
+                            <td class="px-6 py-4 text-gray-600">${tx.equipment_name || tx.equipment_id}</td>
+                            <td class="px-6 py-4">${purposeBadge}</td>
+                            <td class="px-6 py-4 font-semibold text-gray-900">${tx.quantity}</td>
+                            <td class="px-6 py-4">
+                                <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded font-medium">Pending</span>
+                            </td>
+                            <td class="px-6 py-4 text-right space-x-2">
+                                <button onclick="updateTxStatus(${tx.id}, 'approve')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded text-xs font-medium transition">
+                                    Approve
+                                </button>
+                                <button onclick="updateTxStatus(${tx.id}, 'reject')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded text-xs font-medium transition">
+                                    Reject
+                                </button>
+                            </td>
+                        `;
+                        pendingBody.appendChild(row);
+                    });
+                }
+
+                // Render Active Loans Table
+                activeBody.innerHTML = "";
+                if (activeList.length === 0) {
+                    activeBody.innerHTML = `<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500">No active item loans recorded.</td></tr>`;
+                } else {
+                    activeList.forEach(tx => {
+                        const purposeBadge = (tx.purpose || 'classwork') === 'classwork' 
+                            ? '<span class="text-xs px-2 py-0.5 rounded font-semibold bg-purple-100 text-purple-700">CLASSWORK</span>'
+                            : '<span class="text-xs px-2 py-0.5 rounded font-semibold bg-cyan-100 text-cyan-700">PROJECT</span>';
+
+                        const row = document.createElement("tr");
+                        row.innerHTML = `
+                            <td class="px-6 py-4 font-mono text-xs text-gray-500">#${tx.id}</td>
+                            <td class="px-6 py-4 font-medium text-gray-800">${tx.user_id}</td>
+                            <td class="px-6 py-4 text-gray-600">${tx.equipment_name || tx.equipment_id}</td>
+                            <td class="px-6 py-4">${purposeBadge}</td>
+                            <td class="px-6 py-4 font-semibold text-gray-900">${tx.quantity}</td>
+                            <td class="px-6 py-4">
+                                <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded font-medium">Issued</span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                <button onclick="updateTxStatus(${tx.id}, 'return')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded text-xs font-medium transition">
+                                    Mark Returned
+                                </button>
+                            </td>
+                        `;
+                        activeBody.appendChild(row);
+                    });
+                }
+
+            } catch (err) {
+                console.error("Admin load error:", err);
+                if (err.message.includes("403") || err.message.includes("401")) {
+                    alert("Access denied: Admin permissions required.");
+                    window.location.href = "dashboard.html";
+                }
+            }
+        }
+
+        async function updateTxStatus(txId, action) {
+            try {
+                await apiFetch(`/transactions/${txId}/${action}`, { method: "PATCH" });
+                alert(`Transaction #${txId} updated successfully: ${action.toUpperCase()}`);
+                loadAdminData();
+            } catch (err) {
+                alert(`Failed to ${action} transaction: ` + err.message);
+            }
+        }
+
+        function downloadAdminReport(filterType) {
+    let dataToExport = [...allAdminTransactionsCache];
+
+    if (!dataToExport || dataToExport.length === 0) {
+        alert("No transaction records found matching export criteria.");
+        return;
+    }
+
+    // Apply specific filters based on admin button selection
+    if (filterType === 'active') {
+        dataToExport = dataToExport.filter(t => t.status === 'PENDING' || t.status === 'ISSUED' || t.status === 'APPROVED');
+    } else if (filterType === 'classwork') {
+        dataToExport = dataToExport.filter(t => (t.purpose || 'classwork').toLowerCase() === 'classwork');
+    } else if (filterType === 'project') {
+        dataToExport = dataToExport.filter(t => (t.purpose || '').toLowerCase() === 'project');
+    }
+
+    if (dataToExport.length === 0) {
+        alert(`No records found for filter category: ${filterType.toUpperCase()}`);
+        return;
+    }
+
+    const formattedRows = dataToExport.map(tx => ({
+        "Transaction ID": tx.id,
+        "Student User ID": tx.user_id,
+        "Equipment Name": tx.equipment_name || tx.equipment_id,
+        "Material Category": tx.category || "General",
+        "Request Purpose": (tx.purpose || "classwork").toUpperCase(),
+        "Quantity": tx.quantity,
+        "Status": tx.status,
+        "Date Issued/Requested": tx.created_at || new Date().toISOString()
+    }));
+
+    // Multi-level sort: Purpose -> Category -> Equipment Name
+    formattedRows.sort((a, b) => {
+        if (a["Request Purpose"] !== b["Request Purpose"]) {
+            return a["Request Purpose"].localeCompare(b["Request Purpose"]);
+        }
+        if (a["Material Category"] !== b["Material Category"]) {
+            return a["Material Category"].localeCompare(b["Material Category"]);
+        }
+        return a["Equipment Name"].localeCompare(b["Equipment Name"]);
+    });
+
+    const keys = Object.keys(formattedRows[0]);
+    const csv = keys.join(",") + "\n" + formattedRows.map(r => keys.map(k => `"${r[k]}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Lab_Audit_${filterType.toUpperCase()}_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+}
+
+        loadAdminData();
+
+    </script>
+</body>
+</html>

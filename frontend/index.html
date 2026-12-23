@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Asset Manager - Login</title>
+    <!-- Tailwind CSS for fast, clean styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 flex items-center justify-center h-screen">
+
+    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Lab Asset Manager</h2>
+        
+        <!-- Login Form -->
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Email Address</label>
+                <input type="email" id="email" required 
+                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="password" required 
+                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+
+            <button type="submit" 
+                class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition font-medium">
+                Sign In
+            </button>
+        </form>
+
+        <div id="errorMessage" class="mt-4 text-red-600 text-sm text-center hidden"></div>
+        <div id="successMessage" class="mt-4 text-green-600 text-sm text-center hidden"></div>
+    </div>
+
+    <!-- Import our api.js helper -->
+    <script src="api.js"></script>
+    
+    <script>
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const errorDiv = document.getElementById("errorMessage");
+            const successDiv = document.getElementById("successMessage");
+            
+            errorDiv.classList.add("hidden");
+            successDiv.classList.add("hidden");
+
+            try {
+                // FastAPI OAuth2PasswordRequestForm expects form-urlencoded data, not JSON
+                const formData = new URLSearchParams();
+                formData.append("username", email);
+                formData.append("password", password);
+
+                const response = await fetch("http://localhost:8000/auth/token", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error("Invalid email or password");
+                }
+
+                const data = await response.json();
+                
+                // Save the JWT token securely in localStorage
+                // Replace the alert inside index.html with a direct redirect:
+                localStorage.setItem("access_token", data.access_token);
+                window.location.href = "dashboard.html";
+
+                successDiv.textContent = "Login successful! Redirecting...";
+                successDiv.classList.remove("hidden");
+
+                // In the future, you'll redirect to a dashboard page here
+                setTimeout(() => {
+                    alert("Token saved! You are authenticated.");
+                }, 500);
+
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.classList.remove("hidden");
+            }
+        });
+    </script>
+</body>
+</html>
